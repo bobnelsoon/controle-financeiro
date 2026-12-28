@@ -132,8 +132,12 @@ Padrão: cada mutação chama `Store.save()`; a UI re-renderiza com `App.render(
     (⚠️ **não** é mais `faturaVigenteYm`: o usuário quer ver o mês corrente, que ainda tem itens a receber/pagar;
     era o bug de "aparecia setembro"). O **quadro de cartões é o ÚNICO à parte**: usa `Store.faturaVigenteYm()`
     (fatura vigente = mês seguinte, avançando na data de fechamento) → "fatura de <mês+1> (gastos de <mês>)".
-    Seletor **‹ Mês ›** navega só na sessão (`navYm`; **↺** volta ao automático). **Próximos vencimentos**
-    seguem a **data REAL** de hoje.
+    Seletor **‹ Mês ›** navega os meses e agora é **PERSISTIDO** (`navYm` salvo em `localStorage`
+    `gestao-mesref` via `App.mesRefSet`): o mês escolhido **continua ao reabrir o app** (ex.: o usuário já
+    quer trabalhar em 2027 mesmo em dez/2026 — avança 1 mês no Dashboard e fica fixo). **↺** limpa e volta ao
+    automático (= `U.ymHoje()`); não trava pra sempre. O **Fluxo Anual** abre no **ano do mês de trabalho**
+    (`ViewFluxo.ano` começa null e segue `U.ymParse(App.mesRef()).y` na 1ª render; o seletor de ano muda na
+    sessão e sempre inclui o ano de trabalho). **Próximos vencimentos** seguem a **data REAL** de hoje.
   - **Pagamento da fatura por cartão** (`state.faturasPagas["<accountId>|<ym>"] = { at, value }`, init    idempotente): `Store.pagarFatura(accountId, ym)` grava o total pago; `desfazerFatura` remove.
     `faturaRestante(ym, accountId)` = `faturaTotal − pago` (compras novas numa fatura já paga voltam a
     contar). O `autoCartaoValue` usa o **restante** (só o que falta pagar entra no "a pagar" do fluxo/dash),
@@ -430,11 +434,17 @@ do ambiente bloqueia `github.io`; a publicação em si é automática do lado do
 
 ## Onde paramos (para continuar amanhã)
 
-**PUBLICADO** (linha `v19`, cache atual `202607213000`): tudo no ar pela `main`/GitHub Pages. O app é o
+**PUBLICADO** (linha `v19`, cache atual `202607214000`): tudo no ar pela `main`/GitHub Pages. O app é o
 **Gestão Pessoal** (guarda-chuva de controles: 💰 Financeiro + ⛽ Combustível) com tela inicial lançadora.
-Publicação por PR → merge (PRs #14–#92 mesclados nesta iteração). Próximas melhorias na mesma branch
+Publicação por PR → merge (PRs #14–#93 mesclados nesta iteração). Próximas melhorias na mesma branch
 `claude/project-updates-2r7rf9` (reiniciada a partir da `main` após cada merge) → novo PR → merge.
 O usuário já importou os dados reais dele no app (combustível + investimentos) e validou online.
+
+**Última melhoria (PUBLICADA, cache `202607214000`, PR #93):** **mês de trabalho persistido (abrir em 2027).**
+O seletor de mês ‹ › do Dashboard agora é salvo no `localStorage` (`gestao-mesref`): o mês escolhido continua
+ao reabrir, e o **Fluxo Anual abre no ano desse mês**. Assim o usuário, com 2026 todo pago, avança 1 mês e o
+app inteiro passa a abrir em **2027** (Dashboard + Fluxo). **↺** volta ao automático (mês atual) — não trava
+pra sempre. `App.mesRefSet`/`navYm` persistido; `ViewFluxo.ano` segue `App.mesRef()`. Ver "Mês de trabalho".
 
 **Última melhoria (PUBLICADA, cache `202607213000`, PR #92):** **adiar/pular fatura.** Botão "Adiar fatura"
 por cartão (aba Cartões) que representa a manobra de pular a fatura do mês: empurra todos os lançamentos

@@ -2,7 +2,9 @@
 "use strict";
 
 const ViewFluxo = (() => {
-  let ano = new Date().getFullYear();
+  // ano aberto do Fluxo. Começa null e, na 1ª render, segue o ANO DO MÊS DE TRABALHO (App.mesRef) —
+  // assim, se o usuário já está trabalhando em 2027, o Fluxo abre em 2027. O seletor muda na sessão.
+  let ano = null;
 
   function cellHTML(item, ymStr) {
     if (!Store.inRangeRaw(item, ymStr)) {
@@ -208,6 +210,7 @@ const ViewFluxo = (() => {
 
   function render(root) {
     const st = Store.state;
+    if (ano == null) ano = U.ymParse(App.mesRef()).y; // abre no ano do mês de trabalho
     const meses = [];
     for (let m = 1; m <= 12; m++) meses.push(U.ym(ano, m));
     const ymAtual = App.mesRef(); // destaca a coluna do mês de trabalho
@@ -232,9 +235,12 @@ const ViewFluxo = (() => {
     // seletor de ano
     const sel = root.querySelector("#sel-ano");
     const anoIni = st.settings.anoInicial;
-    for (let a = anoIni; a <= anoIni + 6; a++) {
+    const anos = new Set();
+    for (let a = anoIni; a <= anoIni + 6; a++) anos.add(a);
+    anos.add(ano); // garante que o ano de trabalho esteja na lista mesmo fora da faixa
+    [...anos].sort((x, y) => x - y).forEach(a => {
       sel.appendChild(U.el(`<option value="${a}" ${a === ano ? "selected" : ""}>${a}</option>`));
-    }
+    });
     sel.addEventListener("change", () => { ano = Number(sel.value); App.render(); });
     root.querySelector("#btn-nova-receita").addEventListener("click", () => abrirNovoItem("receita"));
     root.querySelector("#btn-nova-despesa").addEventListener("click", () => abrirNovoItem("despesa"));
