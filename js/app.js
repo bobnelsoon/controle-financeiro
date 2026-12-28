@@ -36,6 +36,7 @@ const App = (() => {
   };
 
   const CTRL_KEY = "gestao-controle-ativo";
+  const MESREF_KEY = "gestao-mesref";
   let controleAtivo = null;
 
   // "Mês de trabalho" global: o usuário trabalha um mês à frente. Por padrão é a FATURA VIGENTE
@@ -43,10 +44,14 @@ const App = (() => {
   // navega meses (só na sessão; ao reabrir volta ao mês de trabalho automático).
   // Mês de trabalho = MÊS ATUAL (o fluxo/receitas/despesas/vencimentos são do mês corrente). O
   // quadro de cartões é o único que olha a FATURA VIGENTE (mês seguinte), à parte.
-  let navYm = null;
+  // navYm fica PERSISTIDO (localStorage): o mês de trabalho escolhido no seletor ‹ › continua ao reabrir
+  // o app (ex.: o usuário já quer trabalhar em 2027 mesmo em dez/2026). O ↺ limpa e volta ao automático
+  // (= mês atual). Não trava pra sempre: ao limpar, segue U.ymHoje() normalmente.
+  let navYm = (() => { try { const v = localStorage.getItem(MESREF_KEY); return /^\d{4}-\d{2}$/.test(v || "") ? v : null; } catch (e) { return null; } })();
   function mesRef() { return navYm || U.ymHoje(); }
-  function mesRefShift(delta) { navYm = U.ymAdd(mesRef(), delta); render(); }
-  function mesRefReset() { navYm = null; render(); }
+  function mesRefSet(ym) { navYm = ym; try { ym ? localStorage.setItem(MESREF_KEY, ym) : localStorage.removeItem(MESREF_KEY); } catch (e) {} render(); }
+  function mesRefShift(delta) { mesRefSet(U.ymAdd(mesRef(), delta)); }
+  function mesRefReset() { mesRefSet(null); }
   function mesRefAuto() { return navYm == null; }
 
   function ctrl() { return controles[controleAtivo] || controles.financeiro; }
@@ -142,7 +147,7 @@ const App = (() => {
     Sync.init(); // baixa alterações feitas em outro aparelho (se a sincronização estiver ativa)
   }
 
-  return { render, boot, trocarControle, mesRef, mesRefShift, mesRefReset, mesRefAuto };
+  return { render, boot, trocarControle, mesRef, mesRefSet, mesRefShift, mesRefReset, mesRefAuto };
 })();
 
 document.addEventListener("DOMContentLoaded", App.boot);
