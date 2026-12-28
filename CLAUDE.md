@@ -166,14 +166,19 @@ Padrão: cada mutação chama `Store.save()`; a UI re-renderiza com `App.render(
     que abre "Meses anteriores" + "Próximos meses (previsão)". Decisões do usuário: fixo = **só parcelas**
     (assinaturas recorrentes ficam pra depois); pedágio conta no variável; só quer ver se **estourou o
     previsto**, não categorias.
-  - **Previsto MANUAL do dia a dia** (`Store.previstoCartao()` / `setPrevistoCartao(v)`,
-    `state.settings.previstoCartaoManual`): o usuário define uma **META** de gasto do dia a dia no cartão
-    (ex.: R$ 2.300, da planilha dele — costuma ser MENOR que a média, porque ele está cortando gastos).
-    Quando setada, **tem prioridade** sobre a média ponderada automática em `cartaoDiaPrevisto` E no
-    `mediaPonderadaDia` de `cartaoPrevistoRealizado` → vira o previsto no card cpv E na fatura prevista do
-    fluxo (`faturaPrevistaTotal` = fixo + max(diaReal, meta)). Vazio/null = volta pra média automática. UI:
-    botão **🎯 previsto** no topo do card completo (aba Cartões, `ViewCartoes.abrirPrevistoCartao`) com
-    "Voltar ao automático". Decisão do usuário: previsto = a meta da planilha, não a média do passado.
+  - **Previsto MANUAL do dia a dia — meta padrão + POR MÊS** (`Store.previstoCartao()`/`setPrevistoCartao(v)`
+    = meta padrão global `state.settings.previstoCartaoManual`; `previstoCartaoMesMap()`/`previstoCartaoDe(ym)`/
+    `setPrevistoCartaoMes(ym,v)` = ajuste por mês `state.settings.previstoCartaoMes = { "2027-03": 1500 }`):
+    o usuário define uma **META** de gasto do dia a dia (ex.: R$ 2.300, da planilha) e pode **sobrescrever
+    meses específicos**. **Resolução do previsto de um mês (`cartaoDiaPrevisto(ym)` e o `previstoDe(ym)` de
+    `cartaoPrevistoRealizado`): POR MÊS (se setado) → META padrão → média ponderada automática.** Vira o
+    previsto no card cpv E na fatura prevista do fluxo (`faturaPrevistaTotal` = fixo + max(diaReal, previsto)).
+    UI: botão **🎯 previsto** no topo do card (aba Cartões, `ViewCartoes.abrirPrevistoCartao`) = campo "meta
+    padrão" + lista "ajuste por mês" (vigente + 11 meses; vazio = usa a padrão) + "Limpar tudo (automático)".
+    Decisão do usuário: previsto = a meta da planilha, por mês, não a média do passado.
+  - ⚠️ **`U.parseMoney` entende milhar pt-BR**: sem vírgula, `"2.300"`/`"1.234.567"` (grupos de 3 dígitos) =
+    separador de MILHAR → 2300/1234567; com vírgula, ponto é milhar e vírgula é decimal (`"2.300,00"`=2300);
+    `"2.3"` (≠3 dígitos) continua decimal. Antes `"2.300"` virava 2,3 (bug app-wide).
   - **Fatura PREVISTA no fluxo/projeção** (`Store.faturaPrevistaTotal(ym)`, `faturaPrevistaRestante(ym)`,
     `autoCartaoProjetado(ym)`, `cartaoDiaPrevisto(ym,map)`): a projeção do cartão deixa de contar só as
     parcelas nos meses futuros e passa a considerar o **dia a dia previsto**, pra o "no fim do mês/ano" não
@@ -442,11 +447,19 @@ do ambiente bloqueia `github.io`; a publicação em si é automática do lado do
 
 ## Onde paramos (para continuar amanhã)
 
-**PUBLICADO** (linha `v19`, cache atual `202607215000`): tudo no ar pela `main`/GitHub Pages. O app é o
+**PUBLICADO** (linha `v19`, cache atual `202607216000`): tudo no ar pela `main`/GitHub Pages. O app é o
 **Gestão Pessoal** (guarda-chuva de controles: 💰 Financeiro + ⛽ Combustível) com tela inicial lançadora.
-Publicação por PR → merge (PRs #14–#94 mesclados nesta iteração). Próximas melhorias na mesma branch
+Publicação por PR → merge (PRs #14–#96 mesclados nesta iteração). Próximas melhorias na mesma branch
 `claude/project-updates-2r7rf9` (reiniciada a partir da `main` após cada merge) → novo PR → merge.
 O usuário já importou os dados reais dele no app (combustível + investimentos) e validou online.
+
+**Última melhoria (PUBLICADA, cache `202607216000`, PR #96):** **previsto do cartão POR MÊS + fix do
+parseMoney.** O 🎯 previsto agora tem **meta padrão** (todos os meses) **+ ajuste por mês** (sobrescreve
+meses específicos): resolução = por mês → meta padrão → média automática (`previstoCartaoMes`,
+`setPrevistoCartaoMes`, `previstoCartaoDe`; `cartaoDiaPrevisto` e o `previstoDe` do `cartaoPrevistoRealizado`
+seguem essa ordem). Modal com campo padrão + lista de 12 meses. Também corrigido **`U.parseMoney`**: "2.300"
+(milhar pt-BR) virava 2,3 — agora grupos de 3 dígitos sem vírgula são milhar (fix app-wide). Ver convenção
+"Previsto MANUAL... por mês". Validado em headless (padrão 2.300 + março 1.500 → fatura mar usa 1.500).
 
 **Última melhoria (PUBLICADA, cache `202607215000`, PR #94):** **previsto MANUAL do dia a dia do cartão.**
 O usuário define uma **meta** (ex.: R$ 2.300, da planilha dele) que vira o previsto no card e na fatura

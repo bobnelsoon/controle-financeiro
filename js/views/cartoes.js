@@ -68,31 +68,44 @@ const ViewCartoes = (() => {
     calc();
   }
 
-  // Previsto do dia a dia do cartão: meta manual definida pelo usuário (da planilha, ex.: 2.300). Quando
-  // setada, vira o "previsto" nas faturas futuras e no fluxo, no lugar da média automática.
+  // Previsto do dia a dia do cartão: META PADRÃO (todos os meses) + ajuste POR MÊS (opcional). O previsto
+  // de um mês = valor do mês (se setado) → meta padrão → média automática. Vira o previsto no card e no fluxo.
   function abrirPrevistoCartao() {
     const man = Store.previstoCartao();
+    const semRS = v => U.brl(v).replace("R$", "").trim();
+    const vig = Store.faturaVigenteYm();
+    const meses = [];
+    for (let i = 0; i < 12; i++) meses.push(U.ymAdd(vig, i)); // vigente + 11 meses à frente
+    const mapMes = Store.previstoCartaoMesMap();
+    const linhasMes = meses.map(ym => {
+      const pm = mapMes[ym];
+      const val = (typeof pm === "number" && pm > 0) ? semRS(pm) : "";
+      return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+        <span style="flex:1;font-size:13px">${U.ymLabel(ym)}</span>
+        <input type="text" data-ym="${ym}" inputmode="decimal" placeholder="padrão" value="${val}"
+          style="width:120px;text-align:right">
+      </div>`;
+    }).join("");
     const ov = UI.modal("Previsto do dia a dia do cartão", `
-      <p class="muted" style="font-size:12.5px;margin-top:0">Defina a <b>meta</b> de gasto do dia a dia no cartão (o que você planeja gastar por mês, <b>fora as parcelas</b>). Esse valor passa a ser o <b>previsto</b> nas faturas futuras e no fluxo, no lugar da média automática dos meses anteriores.</p>
-      <label class="fld"><span>Previsto por mês (R$) — vazio = usar a média automática</span>
-        <input type="text" name="v" inputmode="decimal" placeholder="ex.: 2.300,00" value="${man != null ? U.brl(man).replace("R$", "").trim() : ""}"></label>
-      <div id="pcv-previa" class="muted" style="font-size:12px"></div>
+      <p class="muted" style="font-size:12.5px;margin-top:0">Previsto = o que você planeja gastar por mês no dia a dia (<b>fora as parcelas</b>). Vira o previsto no card e no fluxo, no lugar da média automática.</p>
+      <label class="fld"><span>Meta padrão — vale pra todos os meses (vazio = média automática)</span>
+        <input type="text" name="v" inputmode="decimal" placeholder="ex.: 2.300,00" value="${man != null ? semRS(man) : ""}"></label>
+      <div style="font-weight:600;font-size:12.5px;margin:10px 0 2px">Ajuste por mês (opcional)</div>
+      <p class="muted" style="font-size:11.5px;margin:0 0 6px">Deixe <b>vazio</b> pra usar a meta padrão naquele mês. Preencha só os meses que forem diferentes.</p>
+      <div style="max-height:260px;overflow:auto">${linhasMes}</div>
     `, (form) => {
       Store.setPrevistoCartao(U.parseMoney(form.v.value));
+      ov.querySelectorAll("input[data-ym]").forEach(i => Store.setPrevistoCartaoMes(i.dataset.ym, U.parseMoney(i.value)));
       App.render();
-    }, { okLabel: "Salvar previsto", extraBtn: man != null ? `<button type="button" class="pcv-auto btn-danger" style="margin-right:auto">Voltar ao automático</button>` : "" });
+    }, { okLabel: "Salvar previsto", extraBtn: `<button type="button" class="pcv-auto btn-danger" style="margin-right:auto">Limpar tudo (automático)</button>` });
     const btnAuto = ov.querySelector(".pcv-auto");
-    if (btnAuto) btnAuto.addEventListener("click", () => { Store.setPrevistoCartao(null); UI.closeModal(); App.render(); });
-    const inp = ov.querySelector('input[name="v"]');
-    const prev = ov.querySelector("#pcv-previa");
-    function calc() {
-      const v = U.parseMoney(inp.value);
-      prev.innerHTML = (v != null && v > 0)
-        ? `As faturas futuras vão usar <b>R$ ${U.brl(v).replace("R$", "").trim()}</b> de dia a dia previsto (+ as parcelas de cada mês).`
-        : `Vazio = volta pra média automática dos últimos meses.`;
-    }
-    inp.addEventListener("input", calc);
-    calc();
+    if (btnAuto) btnAuto.addEventListener("click", () => {
+      UI.confirmar("Limpar a meta padrão e todos os ajustes por mês? O previsto volta pra média automática.", () => {
+        Store.setPrevistoCartao(null);
+        Object.keys(Store.previstoCartaoMesMap()).forEach(ym => Store.setPrevistoCartaoMes(ym, null));
+        App.render();
+      });
+    });
   }
 
   // Último cartão usado = cartão do lançamento mais recente (por data; empate = o inserido depois).

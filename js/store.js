@@ -372,10 +372,23 @@ const Store = (() => {
   // (que costuma ser MENOR que a média, porque ele está cortando gastos), não pela tendência passada.
   function previstoCartao() { const v = state.settings && state.settings.previstoCartaoManual; return (typeof v === "number" && v > 0) ? v : null; }
   function setPrevistoCartao(v) { if (!state.settings) state.settings = {}; state.settings.previstoCartaoManual = (v != null && v > 0) ? Math.round(v * 100) / 100 : null; save(); }
+  // Previsto POR MÊS (opcional): sobrepõe a meta padrão num mês específico. { "2027-01": 2300, ... }
+  function previstoCartaoMesMap() { return (state.settings && state.settings.previstoCartaoMes) || {}; }
+  function previstoCartaoDe(ymStr) { const v = previstoCartaoMesMap()[ymStr]; return (typeof v === "number" && v > 0) ? v : null; }
+  function setPrevistoCartaoMes(ymStr, v) {
+    if (!state.settings) state.settings = {};
+    if (!state.settings.previstoCartaoMes) state.settings.previstoCartaoMes = {};
+    if (v != null && v > 0) state.settings.previstoCartaoMes[ymStr] = Math.round(v * 100) / 100;
+    else delete state.settings.previstoCartaoMes[ymStr];
+    save();
+  }
 
+  // Resolve o previsto do dia a dia: POR MÊS (se setado) → META padrão (global) → média ponderada.
   function cartaoDiaPrevisto(ymStr, map) {
+    const pm = previstoCartaoDe(ymStr);
+    if (pm != null) return pm; // previsto específico deste mês tem prioridade
     const man = previstoCartao();
-    if (man != null) return man; // previsto manual (meta) tem prioridade sobre a média
+    if (man != null) return man; // meta padrão (todos os meses)
     map = map || cartaoFaturaPorMes();
     const mesVig = faturaVigenteYm();
     const ants = Object.keys(map).filter(x => x < ymStr && x < mesVig && map[x].dia > 0).sort().slice(-3);
@@ -462,13 +475,19 @@ const Store = (() => {
     // costumam ser mais baratos) — antes era média simples de TUDO e mostrava "passou" quase todo mês.
     const JANELA_PREV = 3;
     function mediaPonderadaDia(ymsAsc) {
-      const man = previstoCartao();
-      if (man != null) return man; // previsto manual (meta do usuário) tem prioridade sobre a média
       const janela = ymsAsc.slice(-JANELA_PREV); // só os últimos meses; recentes por último (peso maior)
       if (!janela.length) return null;
       let soma = 0, somaW = 0;
       janela.forEach((ym, i) => { const w = i + 1; soma += (map[ym].dia || 0) * w; somaW += w; });
       return somaW ? r2(soma / somaW) : null;
+    }
+    // Previsto do mês: POR MÊS (se setado) → META padrão (global) → média ponderada da janela.
+    const manGlobal = previstoCartao();
+    function previstoDe(ym, media) {
+      const pm = previstoCartaoDe(ym);
+      if (pm != null) return pm;
+      if (manGlobal != null) return manGlobal;
+      return media;
     }
     const fechadasComDia = Object.keys(map).filter(ym => ym < mesAtual && map[ym].dia > 0).sort();
     const mediaFech = mediaPonderadaDia(fechadasComDia);
@@ -477,11 +496,11 @@ const Store = (() => {
       const f = map[ym] || { fixo: 0, dia: 0 };
       const fixo = r2(f.fixo);
       if (futuro) {
-        const diaEst = mediaFech;
+        const diaEst = previstoDe(ym, mediaFech);
         return { ym, fixo, diaReal: diaEst, diaPrev: diaEst, total: r2(fixo + (diaEst || 0)), totalPrev: r2(fixo + (diaEst || 0)), isAtual: false, futuro: true, status: "futuro", diff: 0, falta: 0 };
       }
       const anteriores = Object.keys(map).filter(x => x < ym && x < mesAtual && map[x].dia > 0).sort();
-      const diaPrev = mediaPonderadaDia(anteriores);
+      const diaPrev = previstoDe(ym, mediaPonderadaDia(anteriores));
       const diaReal = r2(f.dia);
       const isAtual = ym === mesAtual;
       let status = "nobase", diff = 0, falta = 0;
@@ -500,7 +519,7 @@ const Store = (() => {
     for (let i = 1; i <= nFut; i++) {
       const ym = U.ymAdd(mesAtual, i);
       const f = map[ym];
-      if (!((f && f.fixo > 0) || mediaFech != null)) continue; // nada a mostrar nesse mês
+      if (!((f && f.fixo > 0) || previstoDe(ym, mediaFech) != null)) continue; // nada a mostrar nesse mês
       futuras.push(linhaDe(ym, true));
     }
     return { linhas, futuras };
@@ -1286,7 +1305,7 @@ const Store = (() => {
     addTransaction, removeTransaction, txDoMes,
     cardTxDoMes, faturaTotal, addCardTx, removeCardTx, removeCardTxIds, cardTxParcelas, faturaDaCompra,
     adiarFatura, desfazerAdiar, lastAdiar,
-    faturaPaga, pagarFatura, desfazerFatura, faturasPagasTotal, faturaRestante, faturaVigenteYm, cartaoPrevistoRealizado, faturaPrevistaTotal, faturaPrevistaRestante, cartaoDiaPrevisto, previstoCartao, setPrevistoCartao, loansAReceberMes, janelaPagamento,
+    faturaPaga, pagarFatura, desfazerFatura, faturasPagasTotal, faturaRestante, faturaVigenteYm, cartaoPrevistoRealizado, faturaPrevistaTotal, faturaPrevistaRestante, cartaoDiaPrevisto, previstoCartao, setPrevistoCartao, previstoCartaoMesMap, previstoCartaoDe, setPrevistoCartaoMes, loansAReceberMes, janelaPagamento,
     inv, rvTotal, rfTotal, quoteFor, setQuoteManual, removeQuoteManual, carteiraRentabilidade, rentabilidadeSerie, saveQuotes, saveDividends, dividendosResumo, divSince, setDivSince, dividendosManuais, addDividendoManual, removeDividendoManual, clearDividendos, brapiToken, setBrapiToken, aportesDoAno, receitaDespesaSerie, fluxoCascataSerie,
     registrarAporte, estornarAporte, estornarAporteManual, resetAporteBaseline,
     despesasPorCategoria, catName, accName,
