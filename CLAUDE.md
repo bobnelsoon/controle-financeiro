@@ -216,6 +216,18 @@ Padrão: cada mutação chama `Store.save()`; a UI re-renderiza com `App.render(
   N parcelas"** (remove de todos os meses) ou "Só esta"; `Store.cardTxParcelas(tx)` acha as irmãs por
   `groupId` ou, no fallback (compras antigas sem groupId), pela descrição base + mesmo cartão.
 
+- **Adiar/pular fatura** (`Store.adiarFatura(accountId, fromYm)` / `desfazerAdiar()` / `lastAdiar()`, helper
+  `cardTxDeslizar(accountId, fromYm, meses)`): representa a manobra do banco de "pulei a fatura este mês"
+  (mudar o vencimento empurra a fatura pra frente). **Empurra TODOS os `cardTx` daquele cartão com
+  `ym >= fromYm` por +1 mês** (as `faturasPagas` desse cartão com `ym >= fromYm` acompanham). Efeito: as
+  **parcelas deslizam juntas** (cada compra termina 1 mês depois), as **avulsas acumulam** na fatura seguinte
+  e o **mês pulado fica sem fatura**. **Sem juros** (só muda o `ym`); saldo, preço médio e pagamentos não são
+  afetados. `desfazerAdiar()` puxa de volta o último adiamento (`ym >= fromYm+1` volta −1) e limpa
+  `state.lastAdiar`. UI: botão **"Adiar fatura"** por cartão na aba Cartões (`ViewCartoes.abrirAdiarFatura`
+  — escolhe a fatura num select, prévia de quantos lançamentos deslizam) + **"↩ Desfazer adiamento"** que
+  aparece no cartão enquanto houver `lastAdiar` daquele cartão. Decisão do usuário: só o cartão escolhido,
+  ele escolhe a fatura, sem juros.
+
 - **Projeção do saldo** (`Store.saldoProjecaoSerie`): começa no `saldoContaAtual` e projeta do mês atual
   até dezembro somando `monthTotal` (usa `projectedValue`: itens Pago/Recebido contam 0) **+
   `loansAReceberMes`** (empréstimos ABERTOS a receber no mês). ⚠️ O gráfico do Dashboard **NÃO** é mais a
@@ -418,11 +430,19 @@ do ambiente bloqueia `github.io`; a publicação em si é automática do lado do
 
 ## Onde paramos (para continuar amanhã)
 
-**PUBLICADO** (linha `v19`, cache atual `202607212000`): tudo no ar pela `main`/GitHub Pages. O app é o
+**PUBLICADO** (linha `v19`, cache atual `202607213000`): tudo no ar pela `main`/GitHub Pages. O app é o
 **Gestão Pessoal** (guarda-chuva de controles: 💰 Financeiro + ⛽ Combustível) com tela inicial lançadora.
-Publicação por PR → merge (PRs #14–#91 mesclados nesta iteração). Próximas melhorias na mesma branch
+Publicação por PR → merge (PRs #14–#92 mesclados nesta iteração). Próximas melhorias na mesma branch
 `claude/project-updates-2r7rf9` (reiniciada a partir da `main` após cada merge) → novo PR → merge.
 O usuário já importou os dados reais dele no app (combustível + investimentos) e validou online.
+
+**Última melhoria (PUBLICADA, cache `202607213000`, PR #92):** **adiar/pular fatura.** Botão "Adiar fatura"
+por cartão (aba Cartões) que representa a manobra de pular a fatura do mês: empurra todos os lançamentos
+daquele cartão a partir da fatura escolhida +1 mês — parcelas deslizam juntas (cada compra termina 1 mês
+depois), avulsas acumulam na fatura seguinte, o mês pulado fica sem fatura. Sem juros; saldo/preço médio/
+pagamentos não mudam. Tem "↩ Desfazer adiamento". `Store.adiarFatura`/`desfazerAdiar`/`lastAdiar`. Ver a
+convenção "Adiar/pular fatura". ⏳ Pendente (pedido junto): deixar o app abrir/fixar em **2027** (2026 já
+está todo pago) — escopo a confirmar com o usuário (Fluxo Anual abrir em 2027 e/ou Dashboard no mês de 2027).
 
 **Última melhoria (PUBLICADA, cache `202607212000`, PR #91):** **fatura prevista no fluxo.** A projeção do
 cartão passou a considerar o **dia a dia previsto** nos meses vigente+futuros (fatura prevista = fixo + o

@@ -33,6 +33,41 @@ const ViewCartoes = (() => {
     });
   }
 
+  // Adiar/pular fatura: empurra a fatura escolhida e as seguintes 1 mês pra frente (parcelas deslizam,
+  // avulsas acumulam, o mês pulado fica sem fatura). Sem juros. Tem desfazer.
+  function abrirAdiarFatura(a) {
+    const yms = [...new Set((Store.state.cardTx || [])
+      .filter(t => t.accountId === a.id && /^\d{4}-\d{2}$/.test(t.ym || ""))
+      .map(t => t.ym))].sort();
+    if (!yms.length) {
+      UI.modal("Adiar fatura — " + a.name, `<p class="empty">Esse cartão não tem faturas pra adiar.</p>`, () => true, { okLabel: "Ok" });
+      return;
+    }
+    const vig = Store.faturaVigenteYm();
+    const def = yms.includes(vig) ? vig : (yms.find(y => y >= vig) || yms[yms.length - 1]);
+    const opts = yms.map(y => `<option value="${y}" ${y === def ? "selected" : ""}>${U.ymLabel(y)}</option>`).join("");
+    const ov = UI.modal("Adiar fatura — " + a.name, `
+      <p class="muted" style="font-size:12.5px;margin-top:0">Pular um mês: empurra esta fatura e as seguintes <b>1 mês</b> pra frente. As <b>parcelas deslizam juntas</b> (cada compra termina 1 mês depois) e as compras avulsas <b>acumulam</b> na fatura seguinte. <b>Sem juros</b> — só muda o mês. (Dá pra desfazer.)</p>
+      <label class="fld"><span>Fatura que você pulou</span>
+        <select name="ym">${opts}</select></label>
+      <div id="adiar-previa" class="muted" style="font-size:12.5px"></div>
+    `, (form) => {
+      Store.adiarFatura(a.id, form.ym.value);
+      App.render();
+    }, { okLabel: "Adiar fatura" });
+    const sele = ov.querySelector('select[name="ym"]');
+    const prev = ov.querySelector("#adiar-previa");
+    function calc() {
+      const sel = sele.value;
+      const n = (Store.state.cardTx || []).filter(t => t.accountId === a.id && /^\d{4}-\d{2}$/.test(t.ym || "") && t.ym >= sel).length;
+      const paga = Store.faturaPaga(a.id, sel);
+      prev.innerHTML = `<b>${n}</b> lançamento(s) vão deslizar +1 mês. <b>${U.ymLabel(sel)}</b> fica sem fatura.`
+        + (paga ? `<br><span class="neg">⚠️ Essa fatura está marcada como paga — normalmente você pula uma fatura NÃO paga.</span>` : "");
+    }
+    sele.addEventListener("change", calc);
+    calc();
+  }
+
   // Último cartão usado = cartão do lançamento mais recente (por data; empate = o inserido depois).
   // Ignora lançamentos de cartões que não existem mais.
   function ultimoCartaoUsado() {
@@ -279,6 +314,8 @@ const ViewCartoes = (() => {
 
       const paga = Store.faturaPaga(a.id, mesSel);
       const restante = Store.faturaRestante(mesSel, a.id);
+      const _la = Store.lastAdiar();
+      const podeDesfazerAdiar = !!(_la && _la.accountId === a.id);
       let btnPagar = "";
       if (paga) {
         btnPagar = `<span class="chip pago">✓ paga</span>`
@@ -301,6 +338,8 @@ const ViewCartoes = (() => {
               ${a.limit ? `<span class="tag num">Limite ${U.brl(a.limit)}</span>` : ""}
               ${btnPagar}
               <button class="btn-sm add">+ Compra</button>
+              <button class="btn-sm adiar" title="Pular/adiar a fatura 1 mês">Adiar fatura</button>
+              ${podeDesfazerAdiar ? `<button class="btn-sm desf-adiar" title="Desfazer o último adiamento">↩ Desfazer adiamento</button>` : ""}
               <button class="btn-sm ed">Editar</button>
             </div>
           </div>
@@ -350,6 +389,14 @@ const ViewCartoes = (() => {
       }
 
       card.querySelector(".add").addEventListener("click", () => abrirNovaCompra(a.id));
+      card.querySelector(".adiar").addEventListener("click", () => abrirAdiarFatura(a));
+      const bDesfAdiar = card.querySelector(".desf-adiar");
+      if (bDesfAdiar) bDesfAdiar.addEventListener("click", () => {
+        const la = Store.lastAdiar();
+        const de = la ? U.ymLabel(la.fromYm) : "";
+        UI.confirmar(`Desfazer o adiamento da fatura de ${a.name} (a partir de ${de})?\n\nAs faturas voltam 1 mês pra trás, como estavam antes.`,
+          () => { Store.desfazerAdiar(); App.render(); });
+      });
       card.querySelector(".ed").addEventListener("click", () => abrirConta(a));
       const bPagar = card.querySelector(".pagar");
       if (bPagar) bPagar.addEventListener("click", () => {
