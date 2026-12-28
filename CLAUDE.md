@@ -166,6 +166,14 @@ Padrão: cada mutação chama `Store.save()`; a UI re-renderiza com `App.render(
     que abre "Meses anteriores" + "Próximos meses (previsão)". Decisões do usuário: fixo = **só parcelas**
     (assinaturas recorrentes ficam pra depois); pedágio conta no variável; só quer ver se **estourou o
     previsto**, não categorias.
+  - **Previsto MANUAL do dia a dia** (`Store.previstoCartao()` / `setPrevistoCartao(v)`,
+    `state.settings.previstoCartaoManual`): o usuário define uma **META** de gasto do dia a dia no cartão
+    (ex.: R$ 2.300, da planilha dele — costuma ser MENOR que a média, porque ele está cortando gastos).
+    Quando setada, **tem prioridade** sobre a média ponderada automática em `cartaoDiaPrevisto` E no
+    `mediaPonderadaDia` de `cartaoPrevistoRealizado` → vira o previsto no card cpv E na fatura prevista do
+    fluxo (`faturaPrevistaTotal` = fixo + max(diaReal, meta)). Vazio/null = volta pra média automática. UI:
+    botão **🎯 previsto** no topo do card completo (aba Cartões, `ViewCartoes.abrirPrevistoCartao`) com
+    "Voltar ao automático". Decisão do usuário: previsto = a meta da planilha, não a média do passado.
   - **Fatura PREVISTA no fluxo/projeção** (`Store.faturaPrevistaTotal(ym)`, `faturaPrevistaRestante(ym)`,
     `autoCartaoProjetado(ym)`, `cartaoDiaPrevisto(ym,map)`): a projeção do cartão deixa de contar só as
     parcelas nos meses futuros e passa a considerar o **dia a dia previsto**, pra o "no fim do mês/ano" não
@@ -434,11 +442,20 @@ do ambiente bloqueia `github.io`; a publicação em si é automática do lado do
 
 ## Onde paramos (para continuar amanhã)
 
-**PUBLICADO** (linha `v19`, cache atual `202607214000`): tudo no ar pela `main`/GitHub Pages. O app é o
+**PUBLICADO** (linha `v19`, cache atual `202607215000`): tudo no ar pela `main`/GitHub Pages. O app é o
 **Gestão Pessoal** (guarda-chuva de controles: 💰 Financeiro + ⛽ Combustível) com tela inicial lançadora.
-Publicação por PR → merge (PRs #14–#93 mesclados nesta iteração). Próximas melhorias na mesma branch
+Publicação por PR → merge (PRs #14–#94 mesclados nesta iteração). Próximas melhorias na mesma branch
 `claude/project-updates-2r7rf9` (reiniciada a partir da `main` após cada merge) → novo PR → merge.
 O usuário já importou os dados reais dele no app (combustível + investimentos) e validou online.
+
+**Última melhoria (PUBLICADA, cache `202607215000`, PR #94):** **previsto MANUAL do dia a dia do cartão.**
+O usuário define uma **meta** (ex.: R$ 2.300, da planilha dele) que vira o previsto no card e na fatura
+prevista do fluxo, no lugar da média automática (que puxava pra cima pelos gastos passados — ele está
+cortando gastos). Botão **🎯 previsto** no topo do card (aba Cartões); "Voltar ao automático" desfaz.
+`Store.previstoCartao`/`setPrevistoCartao`. Ver convenção "Previsto MANUAL do dia a dia".
+⏳ **Pendente:** o usuário vai mandar a **planilha de gastos do cartão** pra importar — falta criar um
+**import de gastos do cartão** no app (hoje só há import de backup/investimentos/combustível), convertendo a
+planilha no formato `cardTx` (SEM versionar dados reais — só gerar arquivo/import pro aparelho dele).
 
 **Última melhoria (PUBLICADA, cache `202607214000`, PR #93):** **mês de trabalho persistido (abrir em 2027).**
 O seletor de mês ‹ › do Dashboard agora é salvo no `localStorage` (`gestao-mesref`): o mês escolhido continua
