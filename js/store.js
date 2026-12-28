@@ -256,6 +256,50 @@ const Store = (() => {
   }
   function removeCardTxIds(ids) { const set = new Set(ids); state.cardTx = (state.cardTx || []).filter(t => !set.has(t.id)); save(); }
 
+  // ---------- Adiar/pular fatura (deslizar os lançamentos do cartão em meses) ----------
+  // Manobra de "pulei a fatura este mês": empurra TODOS os lançamentos do cartão (parcelas + avulsas)
+  // com ym >= fromYm por `meses` (+1 adia, -1 puxa de volta). As parcelas deslizam juntas (cada compra
+  // termina `meses` depois) e as avulsas acumulam na fatura seguinte. Sem juros (só muda o mês). As
+  // faturas pagas desse cartão (faturasPagas) acompanham o deslize para o pagamento continuar coerente.
+  function cardTxDeslizar(accountId, fromYm, meses) {
+    if (!accountId || !/^\d{4}-\d{2}$/.test(fromYm || "") || !meses) return 0;
+    let n = 0;
+    for (const t of (state.cardTx || [])) {
+      if (t.accountId === accountId && /^\d{4}-\d{2}$/.test(t.ym || "") && t.ym >= fromYm) {
+        t.ym = U.ymAdd(t.ym, meses); n++;
+      }
+    }
+    if (state.faturasPagas && typeof state.faturasPagas === "object") {
+      const novo = {};
+      for (const k in state.faturasPagas) {
+        const idx = k.lastIndexOf("|");
+        const acc = k.slice(0, idx), ym = k.slice(idx + 1);
+        if (acc === accountId && /^\d{4}-\d{2}$/.test(ym) && ym >= fromYm) novo[acc + "|" + U.ymAdd(ym, meses)] = state.faturasPagas[k];
+        else novo[k] = state.faturasPagas[k];
+      }
+      state.faturasPagas = novo;
+    }
+    save();
+    return n;
+  }
+  // Pular a fatura de fromYm: empurra fromYm e as seguintes 1 mês pra frente (fromYm fica sem fatura).
+  function adiarFatura(accountId, fromYm) {
+    const n = cardTxDeslizar(accountId, fromYm, 1);
+    state.lastAdiar = { accountId, fromYm, at: new Date().toISOString(), n };
+    save();
+    return n;
+  }
+  // Desfazer o último adiamento: puxa de volta o que foi empurrado (ym >= fromYm+1 volta 1 mês).
+  function desfazerAdiar() {
+    const la = state.lastAdiar;
+    if (!la) return 0;
+    const n = cardTxDeslizar(la.accountId, U.ymAdd(la.fromYm, 1), -1);
+    delete state.lastAdiar;
+    save();
+    return n;
+  }
+  function lastAdiar() { return state.lastAdiar || null; }
+
   // Descobre base/parcela a partir da descrição no formato "descrição NN/MM"
   function cardTxParcelaInfo(desc) {
     const m = /^(.*?)\s+(\d{2})\/(\d{2})$/.exec(desc || "");
@@ -1231,6 +1275,7 @@ const Store = (() => {
     saldoAcumuladoSerie,
     addTransaction, removeTransaction, txDoMes,
     cardTxDoMes, faturaTotal, addCardTx, removeCardTx, removeCardTxIds, cardTxParcelas, faturaDaCompra,
+    adiarFatura, desfazerAdiar, lastAdiar,
     faturaPaga, pagarFatura, desfazerFatura, faturasPagasTotal, faturaRestante, faturaVigenteYm, cartaoPrevistoRealizado, faturaPrevistaTotal, faturaPrevistaRestante, cartaoDiaPrevisto, loansAReceberMes, janelaPagamento,
     inv, rvTotal, rfTotal, quoteFor, setQuoteManual, removeQuoteManual, carteiraRentabilidade, rentabilidadeSerie, saveQuotes, saveDividends, dividendosResumo, divSince, setDivSince, dividendosManuais, addDividendoManual, removeDividendoManual, clearDividendos, brapiToken, setBrapiToken, aportesDoAno, receitaDespesaSerie, fluxoCascataSerie,
     registrarAporte, estornarAporte, estornarAporteManual, resetAporteBaseline,
