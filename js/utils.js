@@ -27,6 +27,9 @@ const U = {
     let s = String(txt).replace(/[R$\s]/g, "");
     if (!s) return null;
     if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    // Sem vírgula: "2.300" / "1.234.567" = separador de MILHAR pt-BR (grupos de 3 dígitos) → tira os pontos.
+    // (um ponto com != 3 dígitos depois, tipo "2.3", continua sendo decimal.)
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
     const n = parseFloat(s);
     return isNaN(n) ? null : n;
   },
