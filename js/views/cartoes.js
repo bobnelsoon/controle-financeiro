@@ -68,6 +68,33 @@ const ViewCartoes = (() => {
     calc();
   }
 
+  // Previsto do dia a dia do cartão: meta manual definida pelo usuário (da planilha, ex.: 2.300). Quando
+  // setada, vira o "previsto" nas faturas futuras e no fluxo, no lugar da média automática.
+  function abrirPrevistoCartao() {
+    const man = Store.previstoCartao();
+    const ov = UI.modal("Previsto do dia a dia do cartão", `
+      <p class="muted" style="font-size:12.5px;margin-top:0">Defina a <b>meta</b> de gasto do dia a dia no cartão (o que você planeja gastar por mês, <b>fora as parcelas</b>). Esse valor passa a ser o <b>previsto</b> nas faturas futuras e no fluxo, no lugar da média automática dos meses anteriores.</p>
+      <label class="fld"><span>Previsto por mês (R$) — vazio = usar a média automática</span>
+        <input type="text" name="v" inputmode="decimal" placeholder="ex.: 2.300,00" value="${man != null ? U.brl(man).replace("R$", "").trim() : ""}"></label>
+      <div id="pcv-previa" class="muted" style="font-size:12px"></div>
+    `, (form) => {
+      Store.setPrevistoCartao(U.parseMoney(form.v.value));
+      App.render();
+    }, { okLabel: "Salvar previsto", extraBtn: man != null ? `<button type="button" class="pcv-auto btn-danger" style="margin-right:auto">Voltar ao automático</button>` : "" });
+    const btnAuto = ov.querySelector(".pcv-auto");
+    if (btnAuto) btnAuto.addEventListener("click", () => { Store.setPrevistoCartao(null); UI.closeModal(); App.render(); });
+    const inp = ov.querySelector('input[name="v"]');
+    const prev = ov.querySelector("#pcv-previa");
+    function calc() {
+      const v = U.parseMoney(inp.value);
+      prev.innerHTML = (v != null && v > 0)
+        ? `As faturas futuras vão usar <b>R$ ${U.brl(v).replace("R$", "").trim()}</b> de dia a dia previsto (+ as parcelas de cada mês).`
+        : `Vazio = volta pra média automática dos últimos meses.`;
+    }
+    inp.addEventListener("input", calc);
+    calc();
+  }
+
   // Último cartão usado = cartão do lançamento mais recente (por data; empate = o inserido depois).
   // Ignora lançamentos de cartões que não existem mais.
   function ultimoCartaoUsado() {
@@ -225,11 +252,17 @@ const ViewCartoes = (() => {
     const todas = linhas.concat(futuras);
     const max = Math.max(...todas.map(l => Math.max(l.total || 0, l.totalPrev || 0))) * 1.06 || 1;
     const pct = v => Math.min(100, Math.max(0, (v / max) * 100));
-    const SUB = `fixo (parcelas) + dia a dia (variável) por fatura · previsto = média do dia a dia dos meses anteriores`;
+    const man = Store.previstoCartao();
+    const SUB = man != null
+      ? `fixo (parcelas) + dia a dia (variável) por fatura · previsto = <b>sua meta R$ ${U.brl(man).replace("R$", "").trim()}/mês</b>`
+      : `fixo (parcelas) + dia a dia (variável) por fatura · previsto = média do dia a dia dos meses anteriores`;
     if (!compact) {
       return `
         <div class="card mb">
-          <b style="font-size:15px">💳 Cartão — fixo + variável + previsão</b>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:15px">💳 Cartão — fixo + variável + previsão</b>
+            <button class="btn-sm" id="cpv-previsto-edit" title="Definir o previsto do dia a dia">🎯 previsto: ${man != null ? U.brl(man) + " (meta)" : "automático"} ✎</button>
+          </div>
           <div class="muted" style="font-size:12px;margin:2px 0 4px">${SUB}</div>
           ${linhas.map(l => cpvRowHTML(l, pct)).join("")}
           ${futuras.length ? `<div class="cpv-sep">Próximos meses (previsão)</div>${futuras.map(l => cpvRowHTML(l, pct)).join("")}` : ""}
@@ -302,6 +335,8 @@ const ViewCartoes = (() => {
     root.querySelector("#sel-mes").addEventListener("change", e => { mesSel = e.target.value; App.render(); });
     root.querySelector("#btn-nova").addEventListener("click", () => abrirConta(null));
     root.querySelector("#btn-compra").addEventListener("click", () => abrirNovaCompra(null));
+    const bPrevisto = root.querySelector("#cpv-previsto-edit");
+    if (bPrevisto) bPrevisto.addEventListener("click", abrirPrevistoCartao);
 
     const list = root.querySelector("#card-list");
     let algum = false;

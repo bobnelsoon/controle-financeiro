@@ -367,7 +367,15 @@ const Store = (() => {
   // vigente e futuros = fixo + max(diaReal, diaPrevisto). Previsto = média ponderada dos últimos 3 meses
   // fechados (mesma lógica de cartaoPrevistoRealizado). Auto-ajuste: conforme o real cresce ele "substitui"
   // o previsto; se passar do previsto, a fatura acompanha o real; quando a fatura fecha, vira 100% real.
+  // Previsto MANUAL do dia a dia do cartão (meta definida pelo usuário na planilha, ex.: 2300). Quando
+  // setado, TEM PRIORIDADE sobre a média ponderada automática — o usuário quer planejar pela meta dele
+  // (que costuma ser MENOR que a média, porque ele está cortando gastos), não pela tendência passada.
+  function previstoCartao() { const v = state.settings && state.settings.previstoCartaoManual; return (typeof v === "number" && v > 0) ? v : null; }
+  function setPrevistoCartao(v) { if (!state.settings) state.settings = {}; state.settings.previstoCartaoManual = (v != null && v > 0) ? Math.round(v * 100) / 100 : null; save(); }
+
   function cartaoDiaPrevisto(ymStr, map) {
+    const man = previstoCartao();
+    if (man != null) return man; // previsto manual (meta) tem prioridade sobre a média
     map = map || cartaoFaturaPorMes();
     const mesVig = faturaVigenteYm();
     const ants = Object.keys(map).filter(x => x < ymStr && x < mesVig && map[x].dia > 0).sort().slice(-3);
@@ -454,6 +462,8 @@ const Store = (() => {
     // costumam ser mais baratos) — antes era média simples de TUDO e mostrava "passou" quase todo mês.
     const JANELA_PREV = 3;
     function mediaPonderadaDia(ymsAsc) {
+      const man = previstoCartao();
+      if (man != null) return man; // previsto manual (meta do usuário) tem prioridade sobre a média
       const janela = ymsAsc.slice(-JANELA_PREV); // só os últimos meses; recentes por último (peso maior)
       if (!janela.length) return null;
       let soma = 0, somaW = 0;
@@ -1276,7 +1286,7 @@ const Store = (() => {
     addTransaction, removeTransaction, txDoMes,
     cardTxDoMes, faturaTotal, addCardTx, removeCardTx, removeCardTxIds, cardTxParcelas, faturaDaCompra,
     adiarFatura, desfazerAdiar, lastAdiar,
-    faturaPaga, pagarFatura, desfazerFatura, faturasPagasTotal, faturaRestante, faturaVigenteYm, cartaoPrevistoRealizado, faturaPrevistaTotal, faturaPrevistaRestante, cartaoDiaPrevisto, loansAReceberMes, janelaPagamento,
+    faturaPaga, pagarFatura, desfazerFatura, faturasPagasTotal, faturaRestante, faturaVigenteYm, cartaoPrevistoRealizado, faturaPrevistaTotal, faturaPrevistaRestante, cartaoDiaPrevisto, previstoCartao, setPrevistoCartao, loansAReceberMes, janelaPagamento,
     inv, rvTotal, rfTotal, quoteFor, setQuoteManual, removeQuoteManual, carteiraRentabilidade, rentabilidadeSerie, saveQuotes, saveDividends, dividendosResumo, divSince, setDivSince, dividendosManuais, addDividendoManual, removeDividendoManual, clearDividendos, brapiToken, setBrapiToken, aportesDoAno, receitaDespesaSerie, fluxoCascataSerie,
     registrarAporte, estornarAporte, estornarAporteManual, resetAporteBaseline,
     despesasPorCategoria, catName, accName,
