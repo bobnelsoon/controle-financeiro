@@ -453,9 +453,13 @@ O usuário define uma **meta** (ex.: R$ 2.300, da planilha dele) que vira o prev
 prevista do fluxo, no lugar da média automática (que puxava pra cima pelos gastos passados — ele está
 cortando gastos). Botão **🎯 previsto** no topo do card (aba Cartões); "Voltar ao automático" desfaz.
 `Store.previstoCartao`/`setPrevistoCartao`. Ver convenção "Previsto MANUAL do dia a dia".
-⏳ **Pendente:** o usuário vai mandar a **planilha de gastos do cartão** pra importar — falta criar um
-**import de gastos do cartão** no app (hoje só há import de backup/investimentos/combustível), convertendo a
-planilha no formato `cardTx` (SEM versionar dados reais — só gerar arquivo/import pro aparelho dele).
+✅ **Import de cartão: NÃO será feito.** O usuário mandou a planilha `Cartao_2027.xlsx` + o backup do app e
+pediu pra comparar/importar. Validação (local, headless, nada versionado): **o app JÁ bate com a planilha** —
+Itaú ao centavo; a diferença grande era só **janeiro** (a planilha trata jan como fatura única); o app tem
+~R$ 553 a MAIS (compras pequenas recentes: C6 Adapta/seladora/máquina de cartão; MP Fone/capinha/"pneu" que
+pode ser duplicata de "pneus"; Santander Netflix 1 mês a mais). Como o app está mais atualizado, importar só
+duplicaria — **decisão do usuário: não importar**, só atualizar o app e usar o **previsto manual (R$ 2.300)**
+no lugar da média. A planilha confirma: "Gasto variável por mês = 2.300 (informado por você)".
 
 **Última melhoria (PUBLICADA, cache `202607214000`, PR #93):** **mês de trabalho persistido (abrir em 2027).**
 O seletor de mês ‹ › do Dashboard agora é salvo no `localStorage` (`gestao-mesref`): o mês escolhido continua
