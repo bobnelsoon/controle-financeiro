@@ -32,6 +32,15 @@ const App = (() => {
         veiculo:        { titulo: "Veículo",        icone: "🚗", view: () => ViewVeiculo },
         config:         rotaConfig
       }
+    },
+    vendas: {
+      nome: "Vendas", icone: "⚖️", inicio: "vendas",
+      rotas: {
+        vendas:             { titulo: "Calcular lote",     icone: "🧮", view: () => ViewVendasCalcular },
+        "vendas-estoque":   { titulo: "Estoque",           icone: "📦", view: () => ViewVendasEstoque },
+        "vendas-resultado": { titulo: "Vendas e despesas", icone: "📊", view: () => ViewVendasResultado },
+        config:             rotaConfig
+      }
     }
   };
 

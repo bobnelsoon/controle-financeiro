@@ -71,12 +71,14 @@ const ViewInicio = (() => {
         <div class="inicio-grid">
           <button class="inicio-btn" data-act="financeiro"><span class="ib-ic">💰</span><span>Controle<br>Financeiro</span></button>
           <button class="inicio-btn" data-act="combustivel"><span class="ib-ic">⛽</span><span>Controle<br>Combustível</span></button>
+          <button class="inicio-btn" data-act="vendas"><span class="ib-ic">⚖️</span><span>Controle<br>Vendas</span></button>
           <button class="inicio-btn destaque" data-act="adicionar"><span class="ib-ic">➕</span><span>Adicionar<br><small>compra · lançamento · abastecimento</small></span></button>
-          <button class="inicio-btn" data-act="atualizar"><span class="ib-ic">🔄</span><span>Atualizar<br><small>${U.esc(sync || "sincronizar / cotações")}</small></span></button>
+          <button class="inicio-btn largo" data-act="atualizar"><span class="ib-ic">🔄</span><span>Atualizar<br><small>${U.esc(sync || "sincronizar / cotações")}</small></span></button>
         </div>
       </div>`;
     root.querySelector('[data-act="financeiro"]').addEventListener("click", () => App.trocarControle("financeiro"));
     root.querySelector('[data-act="combustivel"]').addEventListener("click", () => App.trocarControle("combustivel"));
+    root.querySelector('[data-act="vendas"]').addEventListener("click", () => App.trocarControle("vendas"));
     root.querySelector('[data-act="adicionar"]').addEventListener("click", () => Adicionar.abrirMenu());
     root.querySelector('[data-act="atualizar"]').addEventListener("click", (e) => atualizar(e.currentTarget));
   }

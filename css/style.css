@@ -481,3 +481,16 @@ table.fluxo { border-collapse: separate; border-spacing: 0; font-size: 12.5px; m
 .mt { margin-top: 14px; }
 .mb { margin-bottom: 14px; }
 .row-gap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.inicio-btn.largo { grid-column: 1 / -1; }
+/* ---------- Vendas ---------- */
+.vendas-scroll { overflow-x: auto; }
+.vendas-scroll .tbl th, .vendas-scroll .tbl td.num { white-space: nowrap; }
+.vendas-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; }
+.vendas-fracao { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 0 10px; align-items: center; }
+.vendas-fracao input { min-width: 0; }
+@media (max-width: 700px) {
+  .vendas-fracao { grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--grid); margin-bottom: 12px; padding-bottom: 12px; }
+  .vendas-fracao button { justify-self: start; }
+}
+#salvar-lote:disabled, .vendas-scroll button:disabled { opacity: .5; cursor: default; }

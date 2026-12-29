@@ -4,8 +4,9 @@ App web de controles pessoais (HTML + CSS + JavaScript puro, sem framework nem b
 Interface em português (pt-BR). Roda 100% no navegador.
 
 **Guarda-chuva de controles**: o app se chama **Gestão Pessoal** e agrupa vários controles selecionáveis
-por um botão **"Controles"** ao lado do nome (na `.brand`). Hoje há dois: **💰 Financeiro** (o original,
-completo) e **⛽ Combustível** (consumo do carro). Cada controle tem seu próprio conjunto de abas; trocar
+por um botão **"Controles"** ao lado do nome (na `.brand`). Hoje há três: **💰 Financeiro** (o original,
+completo), **⛽ Combustível** (consumo do carro)
+e **⚖️ Vendas** (lote fracionado, estoque, vendas e despesas). Cada controle tem seu próprio conjunto de abas; trocar
 de controle troca o menu inteiro e renderiza a primeira aba dele. A escolha fica salva em `localStorage`
 (`gestao-controle-ativo`) e reabre no último controle usado. **Configurações** aparece em todos os
 controles (cuida da sincronização/backup do app inteiro).
@@ -83,6 +84,9 @@ Scripts globais em IIFE, carregados em ordem no `index.html` (sem módulos ES):
   `ViewVeiculo`, `ViewConfig`), cada uma com `render(root)`. `combustivel.js` exporta **três** views
   (`ViewCombustivel` = Resumo, `ViewAbastecimentos` = lista, `ViewVeiculo` = perfil/revisão/manutenção) +
   o form compartilhado `ViewCombustivel.abrirForm(entry)` e `ViewCombustivel.abrirImportar()`.
+- `js/views/vendas.js` — controle **Vendas**: `ViewVendasCalcular`, `ViewVendasEstoque`, `ViewVendasResultado`.
+  Dados em `state.vendas = { lotes, saidas, despesas }` (criado no primeiro uso; entra no backup e no Gist).
+  Custo do item = peso × preço por grama + embalagem. Não alimenta o Fluxo Anual nem o Dashboard.
 - `js/views/inicio.js` — a **tela inicial (lançador)** `ViewInicio` (botões Financeiro / Combustível /
   Adicionar / Atualizar) e o menu **`Adicionar.abrirMenu()`** (🛒 Compra no cartão / 🧾 Compra parcelada /
   🛣️ Pedágio (`abrirNovaCompra(null,{pedagio:true})`) / 💸 Lançamento (pix/débito/cartão, →
